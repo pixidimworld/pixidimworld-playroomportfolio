@@ -1,0 +1,60 @@
+import { useState } from 'react';
+import { Canvas } from '@react-three/fiber';
+import AudioController from './audio/AudioController';
+import BrandHeader from './components/BrandHeader';
+import BottomNavigation from './components/BottomNavigation';
+import LoadingScreen from './components/LoadingScreen';
+import WelcomeScreen from './components/WelcomeScreen';
+import { CAMERA_DEFAULT_STATE } from './constants/camera';
+import PortfolioScene from './scenes/PortfolioScene';
+import ProjectsTransition from './projects/ProjectsTransition';
+
+export default function App() {
+  const [sceneReady, setSceneReady] = useState(false);
+  const [loaderComplete, setLoaderComplete] = useState(false);
+  const [hasEntered, setHasEntered] = useState(false);
+  const [projectsStage, setProjectsStage] = useState('closed');
+
+  return (
+    <main className="app-shell">
+      <AudioController />
+      <div
+        className={'scene-stage' + (hasEntered ? ' scene-stage--entered' : '')}
+        aria-hidden={!hasEntered}
+      >
+        <Canvas
+          camera={{
+            position: CAMERA_DEFAULT_STATE.initialPosition,
+            fov: CAMERA_DEFAULT_STATE.fov,
+            near: CAMERA_DEFAULT_STATE.near,
+            far: CAMERA_DEFAULT_STATE.far
+          }}
+          dpr={[1, 1.25]}
+          frameloop="demand"
+          gl={{ powerPreference: 'high-performance' }}
+          shadows
+        >
+          <PortfolioScene
+            onReady={setSceneReady}
+            onProjectsOpen={() => setProjectsStage('intro')}
+          />
+        </Canvas>
+      </div>
+      <LoadingScreen
+        sceneReady={sceneReady}
+        onComplete={setLoaderComplete}
+      />
+      {loaderComplete && !hasEntered ? (
+        <WelcomeScreen onEnter={() => setHasEntered(true)} />
+      ) : null}
+      {hasEntered ? <BrandHeader /> : null}
+      {hasEntered ? <BottomNavigation /> : null}
+      {hasEntered && projectsStage === 'intro' ? (
+        <ProjectsTransition
+          stage={projectsStage}
+          onBack={() => setProjectsStage('closed')}
+        />
+      ) : null}
+    </main>
+  );
+}

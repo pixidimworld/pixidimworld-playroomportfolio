@@ -1,0 +1,23 @@
+node_modules/
+dist/
+.reference/
+app/
+
+.env
+.env.*
+!.env.example
+*.log
+coverage/
+.DS_Store
+Thumbs.db
+
+.codex-*
+/preview-*.png
+/click.mp3
+/project1.png
+/projecr2.png
+/project3.png
+/project4.png
+/project5.png
+/Zambolino - Go On (freetouse.com).mp3
+/Zambolino - Way Back (freetouse.com).mp3
