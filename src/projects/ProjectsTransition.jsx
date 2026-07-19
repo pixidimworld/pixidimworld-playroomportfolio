@@ -214,15 +214,6 @@ export default function ProjectsTransition({ onBack, stage = 'intro' }) {
           },
         );
 
-        ScrollTrigger.create({
-          trigger: panel,
-          scroller,
-          start: 'top top',
-          end: () => '+=' + Math.max(panel.offsetHeight, window.innerHeight),
-          pin: true,
-          pinSpacing: false,
-          anticipatePin: 1,
-        });
       });
     }, root);
 

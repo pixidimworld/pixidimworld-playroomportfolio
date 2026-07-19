@@ -12,12 +12,11 @@ class AudioManager {
   constructor() {
     this.tracks = AUDIO_PLAYLIST.map((track, index) => {
       const audio = new Audio(track.file);
-      audio.preload = 'auto';
+      audio.preload = 'none';
       audio.volume = index === 0 ? MUSIC_VOLUME : 0;
       audio.addEventListener('ended', () => {
         if (index === this.currentIndex) this.nextTrack();
       });
-      audio.load();
       return audio;
     });
 
@@ -27,6 +26,7 @@ class AudioManager {
     this.clickAudio.load();
 
     this.currentIndex = 0;
+    this.musicPrepared = false;
     this.started = false;
     this.enabled = true;
     this.completed = false;
@@ -72,6 +72,16 @@ class AudioManager {
   cancelFade() {
     this.fadeTween?.kill();
     this.fadeTween = null;
+  }
+
+  prepareMusic() {
+    if (this.musicPrepared) return;
+
+    this.musicPrepared = true;
+    this.tracks.forEach((audio) => {
+      audio.preload = 'auto';
+      audio.load();
+    });
   }
 
   async safePlay(audio, trackPlaybackState = true) {
@@ -189,6 +199,7 @@ class AudioManager {
   }
 
   startExperience() {
+    this.prepareMusic();
     this.playClick();
     if (!this.started) {
       this.currentIndex = 0;

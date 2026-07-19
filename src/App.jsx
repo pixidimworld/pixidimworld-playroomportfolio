@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { Canvas } from '@react-three/fiber';
 import AudioController from './audio/AudioController';
 import BrandHeader from './components/BrandHeader';
@@ -7,13 +7,19 @@ import LoadingScreen from './components/LoadingScreen';
 import WelcomeScreen from './components/WelcomeScreen';
 import { CAMERA_DEFAULT_STATE } from './constants/camera';
 import PortfolioScene from './scenes/PortfolioScene';
-import ProjectsTransition from './projects/ProjectsTransition';
+
+const loadProjectsTransition = () => import('./projects/ProjectsTransition');
+const ProjectsTransition = lazy(loadProjectsTransition);
 
 export default function App() {
   const [sceneReady, setSceneReady] = useState(false);
   const [loaderComplete, setLoaderComplete] = useState(false);
   const [hasEntered, setHasEntered] = useState(false);
   const [projectsStage, setProjectsStage] = useState('closed');
+
+  useEffect(() => {
+    if (loaderComplete) loadProjectsTransition();
+  }, [loaderComplete]);
 
   return (
     <main className="app-shell">
@@ -50,10 +56,12 @@ export default function App() {
       {hasEntered ? <BrandHeader /> : null}
       {hasEntered ? <BottomNavigation /> : null}
       {hasEntered && projectsStage === 'intro' ? (
-        <ProjectsTransition
-          stage={projectsStage}
-          onBack={() => setProjectsStage('closed')}
-        />
+        <Suspense fallback={null}>
+          <ProjectsTransition
+            stage={projectsStage}
+            onBack={() => setProjectsStage('closed')}
+          />
+        </Suspense>
       ) : null}
     </main>
   );

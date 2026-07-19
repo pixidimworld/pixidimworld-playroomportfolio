@@ -1246,7 +1246,8 @@ body:has(.projects-experience) .brand-header {
 }
 
 .project-panel {
-  position: relative;
+  position: sticky;
+  top: 0;
   display: grid;
   min-height: 100vh;
   min-height: 100dvh;

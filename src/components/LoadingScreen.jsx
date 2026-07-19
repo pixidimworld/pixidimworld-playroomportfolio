@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useProgress } from '@react-three/drei';
 
-const MINIMUM_LOAD_TIME = 15000;
+const MINIMUM_LOAD_TIME = 1800;
 const LONG_WAIT_TIME = 30000;
 const EXIT_DURATION = 900;
 
