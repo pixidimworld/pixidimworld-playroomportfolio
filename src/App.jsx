@@ -18,8 +18,19 @@ export default function App() {
   const [projectsStage, setProjectsStage] = useState('closed');
 
   useEffect(() => {
-    if (loaderComplete) loadProjectsTransition();
-  }, [loaderComplete]);
+    if (!hasEntered) return undefined;
+
+    const preloadProjects = () => loadProjectsTransition();
+    if ('requestIdleCallback' in window) {
+      const idleId = window.requestIdleCallback(preloadProjects, {
+        timeout: 3000,
+      });
+      return () => window.cancelIdleCallback(idleId);
+    }
+
+    const timer = window.setTimeout(preloadProjects, 1500);
+    return () => window.clearTimeout(timer);
+  }, [hasEntered]);
 
   return (
     <main className="app-shell">
@@ -41,6 +52,7 @@ export default function App() {
           shadows
         >
           <PortfolioScene
+            experienceActive={hasEntered}
             onReady={setSceneReady}
             onProjectsOpen={() => setProjectsStage('intro')}
           />

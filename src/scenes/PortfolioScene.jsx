@@ -41,7 +41,11 @@ function StaticShadowMap() {
   return null;
 }
 
-export default function PortfolioScene({ onReady, onProjectsOpen }) {
+export default function PortfolioScene({
+  experienceActive,
+  onReady,
+  onProjectsOpen,
+}) {
   return (
     <>
       <ambientLight intensity={0.35} />
@@ -62,7 +66,7 @@ export default function PortfolioScene({ onReady, onProjectsOpen }) {
       <Suspense fallback={null}>
         <Environment files="/hdr/sunset.exr" background />
         <PortfolioModel />
-        <AnimatedPlane />
+        <AnimatedPlane active={experienceActive} />
         <EyeMarker onActivate={onProjectsOpen} />
         <StaticShadowMap />
         <SceneReadiness onReady={onReady} />

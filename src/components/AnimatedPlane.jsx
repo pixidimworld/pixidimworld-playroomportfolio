@@ -15,7 +15,7 @@ const PLANE_SCALE = 0.7;
 const MAX_ANIMATION_DELTA = 1 / 30;
 const IDLE_FRAME_INTERVAL = 1000 / 24;
 
-export default function AnimatedPlane() {
+export default function AnimatedPlane({ active }) {
   const flightRef = useRef();
   const airflowRef = useRef();
   const planeRef = useRef();
@@ -55,6 +55,9 @@ export default function AnimatedPlane() {
   }, [invalidate, planeTexture, speedLinesTexture]);
 
   useEffect(() => {
+    if (!active) return undefined;
+
+    invalidate();
     const timer = window.setInterval(() => {
       if (document.visibilityState === 'visible') {
         invalidate();
@@ -62,7 +65,7 @@ export default function AnimatedPlane() {
     }, IDLE_FRAME_INTERVAL);
 
     return () => window.clearInterval(timer);
-  }, [invalidate]);
+  }, [active, invalidate]);
 
   useFrame((state, frameDelta) => {
     const flight = flightRef.current;
@@ -74,6 +77,8 @@ export default function AnimatedPlane() {
     if (!flight || !airflow || !plane || !speedLines || !speedLinesMaterial) {
       return;
     }
+
+    if (!active) return;
 
     const delta = Math.min(frameDelta, MAX_ANIMATION_DELTA);
     const effectDelta = Math.min(frameDelta, 0.1);
