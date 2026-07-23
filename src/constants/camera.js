@@ -18,12 +18,12 @@ export const CAMERA_PRESETS = {
   },
   mobile: {
     startZ: 5.1,
-    endZ: -5.88,
+    endZ: -5.5,
     positionX: 3.036,
     positionY: 1.5,
     lookTargetX: -1.464,
     lookTargetY: 1.5,
-    fov: 60
+    fov: 61
   }
 };
 

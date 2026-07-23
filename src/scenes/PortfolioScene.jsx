@@ -1,16 +1,52 @@
-import { Suspense, useEffect, useLayoutEffect } from 'react';
-import { useThree } from '@react-three/fiber';
-import { Environment, useGLTF } from '@react-three/drei';
+import { lazy, Suspense, useEffect, useLayoutEffect } from 'react';
+import { useLoader, useThree } from '@react-three/fiber';
+import { useGLTF } from '@react-three/drei';
+import { EquirectangularReflectionMapping, LinearSRGBColorSpace } from 'three';
+import { EXRLoader } from 'three/addons/loaders/EXRLoader.js';
 import CameraRig from '../components/CameraRig';
-import AnimatedPlane from '../components/AnimatedPlane';
-import EyeMarker from '../components/EyeMarker';
 import SceneReadiness from '../components/SceneReadiness';
+
+const SUNSET_ENVIRONMENT = '/hdr/sunset.exr';
+const AnimatedPlane = lazy(() => import('../components/AnimatedPlane'));
+const EyeMarker = lazy(() => import('../components/EyeMarker'));
+const VendingMachineInteraction = lazy(() =>
+  import('../components/VendingMachineInteraction')
+);
+
+function SunsetEnvironment() {
+  const scene = useThree((state) => state.scene);
+  const texture = useLoader(EXRLoader, SUNSET_ENVIRONMENT);
+
+  texture.mapping = EquirectangularReflectionMapping;
+  texture.colorSpace = LinearSRGBColorSpace;
+
+  useLayoutEffect(() => {
+    const previousBackground = scene.background;
+    const previousEnvironment = scene.environment;
+
+    scene.background = texture;
+    scene.environment = texture;
+
+    return () => {
+      scene.background = previousBackground;
+      scene.environment = previousEnvironment;
+    };
+  }, [scene, texture]);
+
+  useEffect(() => () => texture.dispose(), [texture]);
+
+  return null;
+}
 
 function PortfolioModel() {
   const { scene } = useGLTF('/models/portfolio-optimized.glb', true);
 
   useLayoutEffect(() => {
+    scene.updateMatrixWorld(true);
+
     scene.traverse((child) => {
+      child.matrixAutoUpdate = false;
+
       if (child.isMesh) {
         child.castShadow = true;
         child.receiveShadow = true;
@@ -45,6 +81,7 @@ export default function PortfolioScene({
   experienceActive,
   onReady,
   onProjectsOpen,
+  onFortuneOpen,
 }) {
   return (
     <>
@@ -64,16 +101,22 @@ export default function PortfolioScene({
         decay={2}
       />
       <Suspense fallback={null}>
-        <Environment files="/hdr/sunset.exr" background />
+        <SunsetEnvironment />
         <PortfolioModel />
-        <AnimatedPlane active={experienceActive} />
-        <EyeMarker onActivate={onProjectsOpen} />
         <StaticShadowMap />
         <SceneReadiness onReady={onReady} />
       </Suspense>
+      {experienceActive ? (
+        <Suspense fallback={null}>
+          <AnimatedPlane active />
+          <EyeMarker onActivate={onProjectsOpen} />
+          <VendingMachineInteraction onActivate={onFortuneOpen} />
+        </Suspense>
+      ) : null}
       <CameraRig />
     </>
   );
 }
 
 useGLTF.preload('/models/portfolio-optimized.glb', true);
+useLoader.preload(EXRLoader, SUNSET_ENVIRONMENT);

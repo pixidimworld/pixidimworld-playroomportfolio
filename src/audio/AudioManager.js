@@ -1,5 +1,3 @@
-import { gsap } from 'gsap';
-
 export const AUDIO_PLAYLIST = [
   { title: 'Way Back', artist: 'Zambulino', file: '/audio/way-back.mp3' },
   { title: 'Go On', artist: 'Zambulino', file: '/audio/go-on.mp3' }
@@ -32,7 +30,7 @@ class AudioManager {
     this.completed = false;
     this.pendingPlayback = false;
     this.pausedForVisibility = false;
-    this.fadeTween = null;
+    this.fadeFrame = null;
     this.resumeTimer = null;
     this.listeners = new Set();
     this.snapshot = this.createSnapshot();
@@ -70,8 +68,38 @@ class AudioManager {
   getSnapshot = () => this.snapshot;
 
   cancelFade() {
-    this.fadeTween?.kill();
-    this.fadeTween = null;
+    window.cancelAnimationFrame(this.fadeFrame);
+    this.fadeFrame = null;
+  }
+
+  animateVolume(audio, targetVolume, duration, ease, onComplete) {
+    this.cancelFade();
+
+    const startVolume = audio.volume;
+    const startedAt = performance.now();
+    const durationMs = Math.max(0, duration * 1000);
+
+    const updateVolume = (now) => {
+      const progress = durationMs === 0
+        ? 1
+        : Math.min(1, (now - startedAt) / durationMs);
+      const easedProgress = ease === 'in'
+        ? progress * progress
+        : 1 - (1 - progress) ** 2;
+
+      audio.volume = startVolume +
+        (targetVolume - startVolume) * easedProgress;
+
+      if (progress < 1) {
+        this.fadeFrame = window.requestAnimationFrame(updateVolume);
+        return;
+      }
+
+      this.fadeFrame = null;
+      onComplete?.();
+    };
+
+    this.fadeFrame = window.requestAnimationFrame(updateVolume);
   }
 
   prepareMusic() {
@@ -136,12 +164,7 @@ class AudioManager {
     audio.volume = Math.min(audio.volume, 0.02);
     return this.safePlay(audio).then((didPlay) => {
       if (!didPlay) return false;
-      this.fadeTween = gsap.to(audio, {
-        volume: MUSIC_VOLUME,
-        duration,
-        ease: 'power2.out',
-        overwrite: true
-      });
+      this.animateVolume(audio, MUSIC_VOLUME, duration, 'out');
       return true;
     });
   }
@@ -149,15 +172,8 @@ class AudioManager {
   fadeOut(duration = 0.55, pauseAfter = false) {
     const audio = this.currentAudio;
     if (!audio) return;
-    this.cancelFade();
-    this.fadeTween = gsap.to(audio, {
-      volume: 0,
-      duration,
-      ease: 'power2.in',
-      overwrite: true,
-      onComplete: () => {
-        if (pauseAfter) audio.pause();
-      }
+    this.animateVolume(audio, 0, duration, 'in', () => {
+      if (pauseAfter) audio.pause();
     });
   }
 

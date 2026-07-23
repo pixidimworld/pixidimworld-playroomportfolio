@@ -1,21 +1,46 @@
-import { lazy, Suspense, useEffect, useState } from 'react';
-import { Canvas } from '@react-three/fiber';
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import AudioController from './audio/AudioController';
 import BrandHeader from './components/BrandHeader';
-import BottomNavigation from './components/BottomNavigation';
 import LoadingScreen from './components/LoadingScreen';
 import WelcomeScreen from './components/WelcomeScreen';
-import { CAMERA_DEFAULT_STATE } from './constants/camera';
-import PortfolioScene from './scenes/PortfolioScene';
 
 const loadProjectsTransition = () => import('./projects/ProjectsTransition');
+const BottomNavigation = lazy(() => import('./components/BottomNavigation'));
 const ProjectsTransition = lazy(loadProjectsTransition);
+const FortuneModal = lazy(() => import('./components/FortuneModal'));
+const PortfolioCanvas = lazy(() => import('./scenes/PortfolioCanvas'));
+
+const FORTUNES = [
+  "I'm a creative developer who loves art and design.",
+  "I'm passionate about 2D art, 3D art, animation, and creative development.",
+  "I'm passionate, goal-driven, and always creating something new.",
+];
+
+function shuffleFortunes(previousFortune) {
+  const fortunes = [...FORTUNES];
+  for (let index = fortunes.length - 1; index > 0; index -= 1) {
+    const randomIndex = Math.floor(Math.random() * (index + 1));
+    [fortunes[index], fortunes[randomIndex]] = [fortunes[randomIndex], fortunes[index]];
+  }
+
+  if (fortunes.length > 1 && fortunes.at(-1) === previousFortune) {
+    [fortunes[0], fortunes[fortunes.length - 1]] = [
+      fortunes[fortunes.length - 1],
+      fortunes[0],
+    ];
+  }
+
+  return fortunes;
+}
 
 export default function App() {
   const [sceneReady, setSceneReady] = useState(false);
   const [loaderComplete, setLoaderComplete] = useState(false);
   const [hasEntered, setHasEntered] = useState(false);
   const [projectsStage, setProjectsStage] = useState('closed');
+  const [activeFortune, setActiveFortune] = useState(null);
+  const remainingFortunesRef = useRef([]);
+  const previousFortuneRef = useRef(null);
 
   useEffect(() => {
     if (!hasEntered) return undefined;
@@ -32,6 +57,16 @@ export default function App() {
     return () => window.clearTimeout(timer);
   }, [hasEntered]);
 
+  const openFortune = useCallback(() => {
+    if (remainingFortunesRef.current.length === 0) {
+      remainingFortunesRef.current = shuffleFortunes(previousFortuneRef.current);
+    }
+
+    const fortune = remainingFortunesRef.current.pop();
+    previousFortuneRef.current = fortune;
+    setActiveFortune(fortune);
+  }, []);
+
   return (
     <main className="app-shell">
       <AudioController />
@@ -39,24 +74,14 @@ export default function App() {
         className={'scene-stage' + (hasEntered ? ' scene-stage--entered' : '')}
         aria-hidden={!hasEntered}
       >
-        <Canvas
-          camera={{
-            position: CAMERA_DEFAULT_STATE.initialPosition,
-            fov: CAMERA_DEFAULT_STATE.fov,
-            near: CAMERA_DEFAULT_STATE.near,
-            far: CAMERA_DEFAULT_STATE.far
-          }}
-          dpr={[1, 1.25]}
-          frameloop="demand"
-          gl={{ powerPreference: 'high-performance' }}
-          shadows
-        >
-          <PortfolioScene
-            experienceActive={hasEntered}
+        <Suspense fallback={null}>
+          <PortfolioCanvas
+            experienceActive={hasEntered && projectsStage === 'closed'}
             onReady={setSceneReady}
             onProjectsOpen={() => setProjectsStage('intro')}
+            onFortuneOpen={openFortune}
           />
-        </Canvas>
+        </Suspense>
       </div>
       <LoadingScreen
         sceneReady={sceneReady}
@@ -66,12 +91,24 @@ export default function App() {
         <WelcomeScreen onEnter={() => setHasEntered(true)} />
       ) : null}
       {hasEntered ? <BrandHeader /> : null}
-      {hasEntered ? <BottomNavigation /> : null}
+      {hasEntered ? (
+        <Suspense fallback={null}>
+          <BottomNavigation />
+        </Suspense>
+      ) : null}
       {hasEntered && projectsStage === 'intro' ? (
         <Suspense fallback={null}>
           <ProjectsTransition
             stage={projectsStage}
             onBack={() => setProjectsStage('closed')}
+          />
+        </Suspense>
+      ) : null}
+      {activeFortune ? (
+        <Suspense fallback={null}>
+          <FortuneModal
+            fortune={activeFortune}
+            onClosed={() => setActiveFortune(null)}
           />
         </Suspense>
       ) : null}

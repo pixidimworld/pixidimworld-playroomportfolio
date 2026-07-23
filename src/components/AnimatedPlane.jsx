@@ -11,9 +11,8 @@ const GROUND_HEIGHT = 0.85;
 const DIRECTION_EPSILON = 0.0002;
 const TRANSFORM_DAMPING = 10;
 const EFFECT_DAMPING = 7;
-const PLANE_SCALE = 0.7;
+const PLANE_SCALE = 0.63;
 const MAX_ANIMATION_DELTA = 1 / 30;
-const IDLE_FRAME_INTERVAL = 1000 / 24;
 
 export default function AnimatedPlane({ active }) {
   const flightRef = useRef();
@@ -57,14 +56,17 @@ export default function AnimatedPlane({ active }) {
   useEffect(() => {
     if (!active) return undefined;
 
-    invalidate();
-    const timer = window.setInterval(() => {
+    let animationFrame;
+    const renderFrame = () => {
       if (document.visibilityState === 'visible') {
         invalidate();
       }
-    }, IDLE_FRAME_INTERVAL);
+      animationFrame = window.requestAnimationFrame(renderFrame);
+    };
 
-    return () => window.clearInterval(timer);
+    animationFrame = window.requestAnimationFrame(renderFrame);
+
+    return () => window.cancelAnimationFrame(animationFrame);
   }, [active, invalidate]);
 
   useFrame((state, frameDelta) => {
@@ -183,7 +185,7 @@ export default function AnimatedPlane({ active }) {
       effectDelta,
     );
 
-    speedLinesMaterial.opacity = movementBlendRef.current * 0.88;
+    speedLinesMaterial.opacity = movementBlendRef.current * 0.96;
     speedLines.visible = speedLinesMaterial.opacity > 0.01;
   });
 

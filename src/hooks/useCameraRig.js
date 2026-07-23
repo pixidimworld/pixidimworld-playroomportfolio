@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
-import { easing } from 'maath';
+import { damp3 } from 'maath/easing';
 import { Vector3 } from 'three';
 import { useCameraStore } from '../contexts/cameraStore';
 import {
@@ -155,7 +155,7 @@ export function useCameraRig() {
       cameraKeyframes
     );
 
-    easing.damp3(
+    damp3(
       camera.position,
       cameraState.position,
       CAMERA_LERP,
@@ -167,7 +167,7 @@ export function useCameraRig() {
       hasInitializedTarget.current = true;
     }
 
-    easing.damp3(
+    damp3(
       lookTarget.current,
       cameraState.target,
       CAMERA_LERP,
